@@ -1,0 +1,381 @@
+<!DOCTYPE html>
+<html lang="en" class="dark">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Ortho-Finder-Lite Web</title>
+    <!-- Load Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <style>
+        /* Custom scrollbar for a dark theme */
+        ::-webkit-scrollbar {
+            width: 8px;
+        }
+        ::-webkit-scrollbar-track {
+            background: #1f2937; /* gray-800 */
+        }
+        ::-webkit-scrollbar-thumb {
+            background: #4b5563; /* gray-600 */
+            border-radius: 4px;
+        }
+        ::-webkit-scrollbar-thumb:hover {
+            background: #6b7280; /* gray-500 */
+        }
+        /* Style for the alignment output */
+        .alignment-block {
+            font-family: 'Courier New', Courier, monospace;
+            white-space: pre;
+            line-height: 1.4;
+            letter-spacing: 0.5px;
+        }
+        .alignment-match {
+            color: #34d399; /* emerald-400 */
+        }
+    </style>
+</head>
+
+<body class="bg-gray-900 text-gray-200 font-sans p-4 md:p-8 min-h-screen">
+    <div class="max-w-7xl mx-auto">
+
+        <!-- Header -->
+        <div class="mb-6">
+            <h1 class="text-3xl font-bold text-emerald-400">Ortho-Finder-Lite</h1>
+            <p class="text-lg text-gray-400 mt-1">Compare two DNA sequences using the Needleman-Wunsch global alignment algorithm.</p>
+        </div>
+
+        <!-- Main Content Area -->
+        <div class="flex flex-col lg:flex-row gap-6">
+
+            <!-- Input Column -->
+            <div class="lg:w-1/2 flex flex-col gap-6">
+                <!-- Sequence 1 Card -->
+                <div class="bg-gray-800 p-5 rounded-lg shadow-lg">
+                    <label for="seq1" class="block text-xl font-medium text-emerald-300 mb-2">Sequence 1 (e.g., Citrus)</label>
+                    <p class="text-sm text-gray-400 mb-3">Paste a raw sequence or FASTA. Non-ATCG characters and headers will be stripped.</p>
+                    <textarea id="seq1" rows="10" class="w-full p-3 bg-gray-900 text-gray-200 rounded-md border border-gray-700 focus:ring-2 focus:ring-emerald-500 focus:outline-none font-mono text-sm" placeholder="Paste your first DNA sequence here..."></textarea>
+                </div>
+
+                <!-- Sequence 2 Card -->
+                <div class="bg-gray-800 p-5 rounded-lg shadow-lg">
+                    <label for="seq2" class="block text-xl font-medium text-emerald-300 mb-2">Sequence 2 (e.g., Cotton)</label>
+                    <p class="text-sm text-gray-400 mb-3">Paste a raw sequence or FASTA. Non-ATCG characters and headers will be stripped.</p>
+                    <textarea id="seq2" rows="10" class="w-full p-3 bg-gray-900 text-gray-200 rounded-md border border-gray-700 focus:ring-2 focus:ring-emerald-500 focus:outline-none font-mono text-sm" placeholder="Paste your second DNA sequence here..."></textarea>
+                </div>
+
+                <!-- Action Buttons -->
+                <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
+                    <button id="loadDemo" class="w-full bg-blue-600 hover:bg-blue-700 text-white font-bold py-3 px-4 rounded-lg transition duration-200 shadow-md">
+                        Load Demo Sequences
+                    </button>
+                    <button id="runAlignment" class="w-full bg-emerald-600 hover:bg-emerald-700 text-white font-bold py-3 px-4 rounded-lg transition duration-200 shadow-md">
+                        Run Alignment
+                    </button>
+                    <button id="clearAll" class="w-full bg-gray-600 hover:bg-gray-700 text-white font-bold py-3 px-4 rounded-lg transition duration-200 shadow-md">
+                        Clear
+                    </button>
+                </div>
+            </div>
+
+            <!-- Output Column -->
+            <div class="lg:w-1/2">
+                <div id="results" class="bg-gray-800 p-5 rounded-lg shadow-lg min-h-[40rem] sticky top-8">
+                    <h2 class="text-2xl font-semibold text-emerald-300 border-b border-gray-700 pb-2 mb-4">Results</h2>
+                    
+                    <!-- Placeholder -->
+                    <div id="resultsPlaceholder" class="text-gray-500 text-center pt-20">
+                        <svg xmlns="http://www.w3.org/2000/svg" class="w-16 h-16 mx-auto" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="M9 12h6m-6 4h6m2 5H7a2 20 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z" />
+                        </svg>
+                        <p class="mt-4 text-lg">Your alignment results will appear here.</p>
+                        <p class="text-sm">Load the demo or paste your sequences and click "Run Alignment".</p>
+                    </div>
+
+                    <!-- Loading Spinner (Hidden by default) -->
+                    <div id="loadingSpinner" class="hidden text-center pt-20">
+                        <svg class="animate-spin h-12 w-12 text-emerald-400 mx-auto" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24">
+                            <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle>
+                            <path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path>
+                        </svg>
+                        <p class="mt-4 text-lg text-gray-400">Aligning sequences...</p>
+                    </div>
+
+                    <!-- Results Content (Hidden by default) -->
+                    <div id="resultsContent" class="hidden overflow-auto" style="max-height: 80vh;">
+                        
+                        <!-- Summary Stats -->
+                        <div class="grid grid-cols-1 md:grid-cols-3 gap-4 mb-4">
+                            <div class="bg-gray-900 p-4 rounded-lg">
+                                <div class="text-sm text-emerald-400 uppercase">Percent Identity</div>
+                                <div id="resIdentity" class="text-2xl font-bold text-white"></div>
+                            </div>
+                            <div class="bg-gray-900 p-4 rounded-lg">
+                                <div class="text-sm text-emerald-400 uppercase">Alignment Score</div>
+                                <div id="resScore" class="text-2xl font-bold text-white"></div>
+                            </div>
+                            <div class="bg-gray-900 p-4 rounded-lg">
+                                <div class="text-sm text-emerald-400 uppercase">Alignment Length</div>
+                                <div id="resLength" class="text-2xl font-bold text-white"></div>
+                            </div>
+                        </div>
+
+                        <!-- Full Alignment -->
+                        <h3 class="text-xl font-semibold text-emerald-300 mt-6 mb-2">Full Alignment</h3>
+                        <div id="resAlignment" class="alignment-block bg-gray-900 p-4 rounded-md text-sm"></div>
+
+                    </div>
+
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- JavaScript Logic -->
+    <script>
+        document.addEventListener('DOMContentLoaded', () => {
+
+            // --- Element Selection ---
+            const seq1Input = document.getElementById('seq1');
+            const seq2Input = document.getElementById('seq2');
+            const loadDemoBtn = document.getElementById('loadDemo');
+            const runAlignmentBtn = document.getElementById('runAlignment');
+            const clearAllBtn = document.getElementById('clearAll');
+            const resultsDiv = document.getElementById('results');
+            const resultsPlaceholder = document.getElementById('resultsPlaceholder');
+            const resultsContent = document.getElementById('resultsContent');
+            const loadingSpinner = document.getElementById('loadingSpinner');
+
+            // --- Demo Data ---
+            const DEMO_SEQ_1 = `
+                >Citrus sinensis hypothetical protein
+                ATGGAGAGCAGCAGCAAGGAGGAGGTGGAGAGCGGCGGCGGCGGCGGCGGCGGCGGCGGCGGCGGCGGCGGTGGCGGTGGTGGAGGTGGTGGTGGTGGAGGA
+            `;
+            const DEMO_SEQ_2 = `
+                >Gossypium hirsutum hypothetical protein
+                ATGGAGGGCAGCAGCAAGGAGGAGGTGGAGAGCGGCGGCGGCGGCGGCAGCAGCAGCAGCAGCAGCAGCAGCAGCAGCAGCAGCAGCAGGAGGTGGTGGTGGTGGAGGA
+            `;
+
+            // --- Event Listeners ---
+            loadDemoBtn.addEventListener('click', () => {
+                seq1Input.value = DEMO_SEQ_1;
+                seq2Input.value = DEMO_SEQ_2;
+            });
+
+            clearAllBtn.addEventListener('click', () => {
+                seq1Input.value = '';
+                seq2Input.value = '';
+                resultsPlaceholder.style.display = 'block';
+                resultsContent.style.display = 'none';
+                loadingSpinner.style.display = 'none';
+            });
+
+            runAlignmentBtn.addEventListener('click', () => {
+                runAlignment();
+            });
+
+            // --- Main Functions ---
+
+            /**
+             * Cleans a sequence: strips FASTA headers, whitespace, and non-ATCG chars.
+             */
+            function getCleanSequence(rawSeq) {
+                return rawSeq
+                    .toUpperCase()
+                    .replace(/>.*\n/g, '')     // Remove FASTA headers
+                    .replace(/\s/g, '')        // Remove all whitespace (newlines, spaces)
+                    .replace(/[^ATCG]/g, ''); // Remove all non-ATCG characters
+            }
+
+            /**
+             * Main controller function to run the alignment.
+             */
+            function runAlignment() {
+                const seq1 = getCleanSequence(seq1Input.value);
+                const seq2 = getCleanSequence(seq2Input.value);
+
+                if (seq1.length === 0 || seq2.length === 0) {
+                    alert("Please provide two sequences.");
+                    return;
+                }
+                
+                // Show loading spinner
+                resultsPlaceholder.style.display = 'none';
+                resultsContent.style.display = 'none';
+                loadingSpinner.style.display = 'block';
+
+                // Run alignment. We use a timeout to allow the spinner to render
+                // before the (potentially blocking) alignment calculation starts.
+                setTimeout(() => {
+                    try {
+                        const matchScore = 1;
+                        const mismatchScore = -1;
+                        const gapPenalty = -2; // Linear gap penalty
+
+                        const alignment = needlemanWunsch(seq1, seq2, matchScore, mismatchScore, gapPenalty);
+                        
+                        renderResults(alignment, seq1, seq2);
+
+                        // Hide loading, show results
+                        loadingSpinner.style.display = 'none';
+                        resultsContent.style.display = 'block';
+
+                    } catch (error) {
+                        console.error("Alignment failed:", error);
+                        alert("An error occurred during alignment: " + error.message);
+                        // Reset UI
+                        loadingSpinner.style.display = 'none';
+                        resultsPlaceholder.style.display = 'block';
+                    }
+                }, 50); // 50ms delay
+            }
+
+            /**
+             * Renders the alignment results to the page.
+             */
+            function renderResults(alignment, seq1, seq2) {
+                const { alignedSeq1, alignedSeq2, score } = alignment;
+                const { identity, identicals, alignmentLength } = calculatePercentIdentity(alignedSeq1, alignedSeq2);
+
+                document.getElementById('resIdentity').textContent = `${identity.toFixed(2)}%`;
+                document.getElementById('resScore').textContent = score;
+                document.getElementById('resLength').textContent = `${alignmentLength} bp`;
+
+                // Format alignment string
+                const alignHtml = formatAlignmentHtml(alignedSeq1, alignedSeq2, 60);
+                document.getElementById('resAlignment').innerHTML = alignHtml;
+            }
+
+            /**
+             * Formats the two aligned sequences and a match-string into
+             * chunks of a specific width for display.
+             */
+            function formatAlignmentHtml(seq1, seq2, width) {
+                let html = '';
+                let matchStr = '';
+                for (let i = 0; i < seq1.length; i++) {
+                    if (seq1[i] === seq2[i]) {
+                        matchStr += '<span class="alignment-match">|</span>'; // Match
+                    } else if (seq1[i] === '-' || seq2[i] === '-') {
+                        matchStr += ' '; // Gap
+                    } else {
+                        matchStr += '.'; // Mismatch
+                    }
+                }
+
+                for (let i = 0; i < seq1.length; i += width) {
+                    const seq1Chunk = seq1.substring(i, i + width);
+                    const seq2Chunk = seq2.substring(i, i + width);
+                    // Corrected matchChunk substring logic
+                    const matchChunkHtml = matchStr.substring(i * 30, (i + width) * 30); // Approx length of span tag
+
+                    html += `
+                        <div>Seq 1: ${seq1Chunk}</div>
+                        <div class="ml-7">${matchChunkHtml}</div>
+                        <div>Seq 2: ${seq2Chunk}</div>
+                        <br>
+                    `;
+                }
+                return html;
+            }
+
+
+            /**
+             * Calculates percent identity from two aligned sequences.
+             */
+            function calculatePercentIdentity(seq1, seq2) {
+                let identicals = 0;
+                const alignmentLength = seq1.length;
+
+                if (alignmentLength === 0) {
+                    return { identity: 0, identicals: 0, alignmentLength: 0 };
+                }
+
+                for (let i = 0; i < alignmentLength; i++) {
+                    if (seq1[i] === seq2[i] && seq1[i] !== '-') {
+                        identicals++;
+                    }
+                }
+                
+                // Base percent identity on the shorter of the two *original* sequences
+                // This is a common way, but for this tool, let's stick to alignment length
+                const identity = (identicals / alignmentLength) * 100;
+                return { identity, identicals, alignmentLength };
+            }
+
+
+            /**
+             * Performs Needleman-Wunsch global alignment.
+             * Returns aligned sequences and the final score.
+             */
+            function needlemanWunsch(seq1, seq2, matchScore, mismatchScore, gapPenalty) {
+                const n = seq1.length;
+                const m = seq2.length;
+
+                // 1. Initialize the scoring matrix (F)
+                const F = Array(n + 1).fill(0).map(() => Array(m + 1).fill(0));
+
+                // Initialize first row and column
+                for (let i = 0; i <= n; i++) F[i][0] = gapPenalty * i;
+                for (let j = 0; j <= m; j++) F[0][j] = gapPenalty * j;
+
+                // 2. Fill the matrix
+                for (let i = 1; i <= n; i++) {
+                    for (let j = 1; j <= m; j++) {
+                        const char1 = seq1[i - 1];
+                        const char2 = seq2[j - 1];
+
+                        const s = (char1 === char2) ? matchScore : mismatchScore;
+
+                        const match = F[i - 1][j - 1] + s;
+                        const deleteGap = F[i - 1][j] + gapPenalty; // Gap in seq2
+                        const insertGap = F[i][j - 1] + gapPenalty; // Gap in seq1
+
+                        F[i][j] = Math.max(match, deleteGap, insertGap);
+                    }
+                }
+
+                const score = F[n][m];
+
+                // 3. Backtrack to find the alignment
+                let alignedSeq1 = "";
+                let alignedSeq2 = "";
+                let i = n;
+                let j = m;
+
+                while (i > 0 || j > 0) {
+                    const char1 = (i > 0) ? seq1[i - 1] : null;
+                    const char2 = (j > 0) ? seq2[j - 1] : null;
+
+                    const s = (i > 0 && j > 0 && char1 === char2) ? matchScore : mismatchScore;
+
+                    // Check if we came from diagonal (match/mismatch)
+                    if (i > 0 && j > 0 && F[i][j] === F[i - 1][j - 1] + s) {
+                        alignedSeq1 = char1 + alignedSeq1;
+                        alignedSeq2 = char2 + alignedSeq2;
+                        i--;
+                        j--;
+                    }
+                    // Check if we came from top (gap in seq2)
+                    else if (i > 0 && F[i][j] === F[i - 1][j] + gapPenalty) {
+                        alignedSeq1 = char1 + alignedSeq1;
+                        alignedSeq2 = "-" + alignedSeq2;
+                        i--;
+                    }
+                    // Check if we came from left (gap in seq1)
+                    else {
+                        alignedSeq1 = "-" + alignedSeq1;
+                        alignedSeq2 = (j > 0) ? char2 + alignedSeq2 : "-" + alignedSeq2; // Handle edge case
+                        j--;
+                    }
+                }
+
+                return { alignedSeq1, alignedSeq2, score };
+            }
+
+        });
+    </script>
+
+</body>
+
+</html>
+
